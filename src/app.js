@@ -16,18 +16,9 @@ import {
   mondayOf,
   WEIGHT_GOAL,
   weightPace,
-  FOODS,
-  EATING,
-  eatingDay,
   weekPlan,
   plannedDays,
   gymTimes,
-  gymTimeOn,
-  addDays,
-  mealList,
-  foodDay,
-  mealState,
-  catchUp,
   nextUp
 } from './rules.js';
 
@@ -101,7 +92,7 @@ const swapDemo = (id) =>
 const S = {
   rows: { session: {}, set_log: {}, lift_result: {}, lift: {}, program: {}, entry: {} },
   meta: {},
-  view: 'food',
+  view: 'today',
   liftId: null,
   sync: 'idle',
   review: false,
@@ -114,10 +105,6 @@ const S = {
   al: null,
   alBusy: '',
   alNote: '',
-  open: null,
-  past: false,
-  all: false,
-  mealEdit: false,
   stamp: ''
 };
 const PK = {
@@ -415,319 +402,6 @@ function pendingCard(p) {
     '<div class="btns"><button class="outline" data-act="approve">Approve</button><button class="outline" data-act="reject">Reject</button></div></section>'
   );
 }
-// The quick choices for a swap or an extra: the saved list, or the built-in one.
-function foods() {
-  const l = entry('setting:foods').list;
-  return Array.isArray(l) && l.length ? l : FOODS;
-}
-function counter(name, k, n, ok, aim) {
-  return (
-    '<div class="row"><div><div class="name">' +
-    name +
-    '</div><div class="sub"><span class="' +
-    (ok ? 'good' : '') +
-    '">' +
-    n +
-    ' today</span> · ' +
-    aim +
-    '</div></div><div class="btns"><button class="outline" data-act="count" data-k="' +
-    k +
-    '" data-d="-1" aria-label="One fewer, ' +
-    name +
-    '">−</button><button class="outline" data-act="count" data-k="' +
-    k +
-    '" data-d="1" aria-label="One more, ' +
-    name +
-    '">+</button></div></div>'
-  );
-}
-// ---- the meal checklist ----
-const usual = () => mealList(entry('setting:meals').list);
-const eaten = (date) => foodDay(all('entry'), date, usual());
-const hm = () => {
-  const d = new Date();
-  return two(d.getHours()) + ':' + two(d.getMinutes());
-};
-// Changes when the day turns or the next meal's time comes, so an open app never shows an old checklist.
-const mealStamp = () => ymd(new Date()) + '|' + usual().filter((m) => m.at <= hm()).length;
-function putFood(date, key, item) {
-  const id = 'food:' + date + ':' + key;
-  const old = S.rows.entry[id];
-  if (item) save('entry', { id: id, kind: 'food', date: date, data: JSON.stringify(item), deleted_at: null });
-  else if (old) save('entry', Object.assign({}, old, { deleted_at: iso() }));
-}
-const names = (list) => {
-  const n = list.map((m, i) => (i ? m.n.toLowerCase() : m.n));
-  return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0];
-};
-const other = (key) =>
-  '<div class="other"><input id="other-g" type="number" inputmode="numeric" min="0" max="200" placeholder="Other" aria-label="Protein in grams"><span class="sub">g protein</span><button class="outline" data-act="other" data-m="' +
-  esc(key) +
-  '">Add</button></div>';
-// The choices under a meal: the usual foods, a meal with little protein, nothing at all, or any amount.
-function swapPanel(m, x) {
-  const pick = (n, g, label) =>
-    '<button class="chip" data-act="eat" data-m="' +
-    esc(m.id) +
-    '" data-n="' +
-    esc(n) +
-    '" data-g="' +
-    esc(g) +
-    '">' +
-    esc(label || n + ' ' + g) +
-    '</button>';
-  const list = foods().filter((f) => f.n !== m.f);
-  return (
-    '<div class="swap"><div class="sub">What did you have instead?</div><div class="presets">' +
-    (x && x.n !== m.f ? pick(m.f, m.g) : '') +
-    list.map((f) => pick(f.n, f.g)).join('') +
-    pick('Little protein', 10) +
-    pick('Skipped', 0, 'Skipped it') +
-    '</div>' +
-    other(m.id) +
-    '</div>'
-  );
-}
-function meals() {
-  const now = ymd(new Date());
-  const last = addDays(now, -1);
-  const list = usual();
-  const date = S.past ? last : now;
-  const d = eaten(date);
-  const target = Number(setting('protein_target')) || 0;
-  const ok = eatingDay(d, target).protein;
-  const st = mealState(list, d, target, S.past ? '00:00' : hm());
-  const g = d.protein_g;
-  // Yesterday stays one tap away in case the last meal was never ticked.
-  const y = S.past ? null : eaten(last);
-  const back = S.past
-    ? '<button class="mini" data-act="past" data-on="0">Back to today</button>'
-    : y.any && list.some((m) => !y.slots[m.id])
-      ? '<button class="mini" data-act="past" data-on="1">Finish yesterday</button>'
-      : '';
-  let h =
-    '<section class="card meals" data-date="' +
-    date +
-    '"><div class="row"><div class="name">' +
-    (S.past ? esc(dayLabel(fromYmd(date))) : 'Protein') +
-    '</div>' +
-    back +
-    '<div class="sum"><b class="' +
-    (ok ? 'good' : '') +
-    '">' +
-    g +
-    '</b>' +
-    (target ? ' of ' + target : '') +
-    ' g</div></div>';
-  if (target)
-    h +=
-      '<div class="track"><div class="fill' +
-      (ok ? ' full' : '') +
-      '" style="width:' +
-      Math.min(100, Math.round((g / target) * 100)) +
-      '%"></div></div>';
-  // Once every meal is in and the day is on track, the card folds up.
-  if (st.done && ok && !S.past && !S.all && !S.open)
-    return (
-      h +
-      '<div class="row"><div class="sub good">Done for today.</div><button class="mini" data-act="all">Show meals</button></div></section>'
-    );
-  h += '<div class="rows">';
-  list.forEach((m) => {
-    const x = d.slots[m.id];
-    const miss = !S.past && st.missed.indexOf(m) >= 0;
-    const next = !S.past && st.next === m;
-    const none = x && !(x.g > 0);
-    const cls = 'meal' + (x ? (none ? ' none' : ' on') : next ? ' next' : miss ? ' miss' : '');
-    const what = x ? x.n : m.f;
-    h +=
-      '<div class="' +
-      cls +
-      '"><button class="tick" data-act="meal" data-m="' +
-      esc(m.id) +
-      '" aria-pressed="' +
-      (x ? 'true' : 'false') +
-      '" aria-label="' +
-      esc(
-        m.n +
-          ', ' +
-          what +
-          ', ' +
-          (x ? x.g : m.g) +
-          ' grams' +
-          (x ? (none ? ', skipped' : ', eaten') : miss ? ', not ticked yet' : '')
-      ) +
-      '"><span class="box" aria-hidden="true">' +
-      (x ? (none ? '–' : '✓') : '') +
-      '</span><span class="grow"><span class="name">' +
-      esc(m.n) +
-      '</span><span class="sub">' +
-      esc(what) +
-      '</span></span><span class="g">' +
-      (x ? x.g : m.g) +
-      ' g</span></button><button class="mini" data-act="open" data-m="' +
-      esc(m.id) +
-      '" aria-expanded="' +
-      (S.open === m.id ? 'true' : 'false') +
-      '" aria-label="' +
-      esc('Change ' + m.n.toLowerCase()) +
-      '">' +
-      (S.open === m.id ? 'Close' : 'Swap') +
-      '</button></div>';
-    if (S.open === m.id) h += swapPanel(m, x);
-  });
-  h += '</div>';
-  // One line when a missed or low meal leaves the day short. Low mode leaves it out.
-  if (st.short && !S.past && !lowOn()) {
-    const c = catchUp(st.short, foods());
-    const skipped = st.low.filter((m) => !(d.slots[m.id].g > 0));
-    const light = st.low.filter((m) => d.slots[m.id].g > 0);
-    const why = st.missed.length
-      ? names(st.missed) +
-        (st.missed.length > 1 ? ' aren’t ticked. Tap them if you had them' : ' isn’t ticked. Tap it if you had it') +
-        (c.enough ? ', or catch up with:' : '. If not, this still helps:')
-      : (light.length
-          ? names(light) + (light.length > 1 ? ' were' : ' was') + ' light on protein. '
-          : names(skipped) + (skipped.length > 1 ? ' were' : ' was') + ' skipped. ') +
-        (c.enough ? 'To catch up, add:' : 'Today may end under, and that’s fine. This still helps:');
-    h +=
-      '<div class="catch"><div class="sub">' +
-      esc(why) +
-      '</div><div class="presets">' +
-      c.picks
-        .map(
-          (f) =>
-            '<button class="chip" data-act="eat" data-m="+" data-n="' +
-            esc(f.n) +
-            '" data-g="' +
-            f.g +
-            '">' +
-            esc(f.n) +
-            ' +' +
-            f.g +
-            '</button>'
-        )
-        .join('') +
-      '</div></div>';
-  }
-  const gone = (label, act, key) =>
-    '<button class="chip got" data-act="' +
-    act +
-    '" data-k="' +
-    esc(key) +
-    '" aria-label="Remove ' +
-    esc(label) +
-    '">' +
-    esc(label) +
-    ' <span aria-hidden="true">×</span></button>';
-  const more =
-    d.extras.map((x) => gone(x.n + ' ' + x.g, 'uneat', x.key)).join('') +
-    (d.before_g ? gone('Added before ' + d.before_g, 'unbefore', '') : '');
-  h +=
-    '<div class="presets extras">' +
-    more +
-    '<button class="chip add" data-act="open" data-m="+" aria-expanded="' +
-    (S.open === '+' ? 'true' : 'false') +
-    '">' +
-    (S.open === '+' ? 'Close' : '+ Extra') +
-    '</button></div>';
-  if (S.open === '+')
-    h +=
-      '<div class="swap"><div class="sub">Tap anything you had besides the meals above.</div><div class="presets">' +
-      foods()
-        .map(
-          (f) =>
-            '<button class="chip" data-act="eat" data-m="+" data-n="' +
-            esc(f.n) +
-            '" data-g="' +
-            esc(f.g) +
-            '">' +
-            esc(f.n) +
-            ' ' +
-            esc(f.g) +
-            '</button>'
-        )
-        .join('') +
-      '</div>' +
-      other('+') +
-      '</div>';
-  return h + '</section>';
-}
-// The usual plan and the protein target, behind a button at the end of the Food tab.
-function mealSum(list) {
-  const t = Number(setting('protein_target')) || 0;
-  return (
-    'Adds up to ' +
-    list.reduce((n, m) => n + m.g, 0) +
-    ' g a day.' +
-    (t ? ' From ' + Math.ceil(EATING.protein_share * t) + ' g the day counts as on track.' : '')
-  );
-}
-function planCard() {
-  const list = usual();
-  if (!S.mealEdit) return '<button class="outline" data-act="meal-edit">Change usual meals</button>';
-  const goal = setting('protein_target');
-  let h =
-    '<div class="eyebrow pad">Usual meals</div><section class="card stack"><label class="field"><span>Protein target, grams a day</span><input id="protein-target" type="number" inputmode="numeric" step="5" min="0" value="' +
-    esc(goal === undefined || goal === null ? '' : goal) +
-    '"></label>';
-  h += list
-    .map((m) => {
-      const f = (k, type, extra) =>
-        '<input data-meal="' + esc(m.id) + '" data-f="' + k + '" type="' + type + '" value="' + esc(m[k]) + '" ' + extra + '>';
-      return (
-        '<div class="plan"><div class="row">' +
-        f('n', 'text', 'maxlength="24" aria-label="Meal"') +
-        f('at', 'time', 'aria-label="Usual time"') +
-        '</div><div class="row">' +
-        f('f', 'text', 'maxlength="40" aria-label="What you usually have"') +
-        f('g', 'number', 'inputmode="numeric" min="0" max="200" aria-label="Protein in grams"') +
-        '<span class="sub">g</span>' +
-        (list.length > 1
-          ? '<button class="mini" data-act="meal-del" data-m="' +
-            esc(m.id) +
-            '" aria-label="Remove ' +
-            esc(m.n) +
-            '">Remove</button>'
-          : '') +
-        '</div></div>'
-      );
-    })
-    .join('');
-  return (
-    h +
-    '<div class="sub" id="meal-sum">' +
-    mealSum(list) +
-    '</div><div class="sub">The time only decides which meal is highlighted next.</div><div class="btns">' +
-    (list.length < 8 ? '<button class="outline" data-act="meal-add">Add a meal</button>' : '') +
-    '<button class="outline" data-act="meal-edit">Done</button></div></section>'
-  );
-}
-const saveMeals = (list) => putEntry('setting:meals', 'setting', null, { list: list });
-// The Food tab: the meal checklist, then the counts. Low mode leaves the counts out.
-function food() {
-  const d = eaten(ymd(new Date()));
-  const target = Number(setting('protein_target')) || 0;
-  const low = lowOn();
-  const e = eatingDay(d, target);
-  const marks = (target ? [e.protein] : []).concat(low ? [] : [e.sweets, e.produce]);
-  let h =
-    '<header class="top"><div class="row"><div class="eyebrow">' +
-    esc(dayLabel(new Date())) +
-    '</div>' +
-    badge() +
-    '</div><h1>Food</h1><div class="sub">' +
-    (low ? 'Low mode is on, so only protein counts.' : marks.filter(Boolean).length + ' of ' + marks.length + ' on track today') +
-    '</div></header>' +
-    meals();
-  if (!low && !S.past)
-    h +=
-      '<section class="card daily">' +
-      counter('Sweets', 'sweets', d.sweets || 0, e.sweets, EATING.sweets + ' or none') +
-      counter('Fruit and veg', 'produce', d.produce || 0, e.produce, 'aim for ' + EATING.produce) +
-      '</section>';
-  return h + planCard();
-}
 // Extra activity and the small daily habits, on the workout screen.
 function daily() {
   const acts = entry('day:' + ymd(new Date())).acts || [];
@@ -880,7 +554,7 @@ function workout() {
     logged +
     ' of ' +
     total +
-    ' sets done</div></div><button class="mini" data-act="nav" data-to="food">Food</button></header><div class="stack">';
+    ' sets done</div></div><button class="mini" data-act="nav" data-to="progress">Progress</button></header><div class="stack">';
   rows.forEach((r) => {
     h +=
       '<section class="card lift"><div class="row"><button class="link grow" data-act="lift" data-id="' +
@@ -1980,20 +1654,10 @@ function checkin() {
   }
   return DEMO ? h : h + '<a class="outline linkbtn" href="/api/usage">Demo visits</a>';
 }
-// Which screen the app opens on: the workout while one is running or a planned session is about to start, else food.
-const SOON = 30; // minutes before the usual gym time
-const LATE = 120; // minutes after it
+// Which screen the app opens on: the workout while one is running, else the next one.
 function home() {
-  if (!ready()) return 'food';
-  const s = current();
-  if (s && Date.now() - Date.parse(s.started_at) < 4 * 3600000) return 'workout';
-  if (DEMO) return 'today';
-  const date = ymd(new Date());
-  const next = weekPlan(program(), data(), all('entry'), date, (t) => ymd(new Date(t))).next;
-  if (!next || next.date !== date) return 'food';
-  const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-  const past = mins(hm()) - mins(gymTimeOn(date, gymTimes(setting('gym_time'), setting('gym_time_weekend'))));
-  return past >= -SOON && past <= LATE ? 'today' : 'food';
+  const s = ready() && current();
+  return s && Date.now() - Date.parse(s.started_at) < 4 * 3600000 ? 'workout' : 'today';
 }
 // Nothing of the app shows until this phone holds a plan, which only arrives after a sign-in. Later it works offline too.
 const ready = () => !!program() && !S.meta.partial; // partial: a long history is still arriving, settings maybe last
@@ -2030,18 +1694,16 @@ function render() {
           ? progress()
           : S.view === 'checkin'
             ? checkin()
-            : S.view === 'food'
-              ? food()
-              : S.view === 'goals'
-                ? goals()
-                : today();
+            : S.view === 'goals'
+              ? goals()
+              : today();
   $('#app').innerHTML = html;
-  const tabs = S.view === 'goals' || S.view === 'food' || S.view === 'today' || S.view === 'progress' || S.view === 'checkin';
+  const tabs = S.view === 'goals' || S.view === 'today' || S.view === 'progress' || S.view === 'checkin';
   $('#nav').hidden = !tabs;
   document
     .querySelectorAll('#nav button')
     .forEach((b) => b.classList.toggle('on', b.dataset.to === (S.view === 'goals' ? 'progress' : S.view)));
-  S.stamp = mealStamp();
+  S.stamp = ymd(new Date());
   tick();
   if (S.view === 'progress' && map) map.drawn();
   if (demo) demo.drawn();
@@ -2079,8 +1741,6 @@ function useScreen() {
   useView = S.view;
   use('screen', useOpened ? { detail: 'open' } : {});
   useOpened = false;
-  if (S.view === 'food') useBegin('meal');
-  else delete useJobs.meal;
 }
 // Only while there is rest left: after that the same button just moves on.
 function useSkip() {
@@ -2089,18 +1749,13 @@ function useSkip() {
 }
 // What happened to the timer of a set in seconds. start gives the real rest before it, because it is tapped when the set begins.
 const useHold = (h, how, n) => use('timer', { detail: how, lift: h.lift, set: h.j + 1, session: h.s, n: n });
-// Taps on the parts of the app that can go unused, each by a fixed name: never which muscle, food or goal it was. PARTS in uselog.js holds the same names.
+// Taps on the parts of the app that can go unused, each by a fixed name: never which muscle or goal it was. PARTS in uselog.js holds the same names.
 const PART = {
   day: 'choose_workout',
   low: 'low_mode',
   plan: 'plan_days',
   review: 'review_plan',
   effort: 'effort',
-  meal: 'meal_tick',
-  eat: 'food_shortcut',
-  other: 'food_grams',
-  past: 'food_yesterday',
-  count: 'food_counters',
   extra: 'extra_activity',
   photos: 'checkin_photos',
   'al-on': 'alerts',
@@ -2129,12 +1784,11 @@ function partOf(a, el) {
   const d = el.dataset;
   if (a === 'map-view') return ['muscles', 'strength', 'stamina'].indexOf(d.to) >= 0 ? 'map_' + d.to : '';
   if (a === 'map-muscle') return d.k ? 'map_muscle' : '';
-  if (a === 'meal-edit') return S.mealEdit ? '' : 'usual_meals';
   if (a === 'aim-open') return G.open === d.k ? '' : 'goal_open';
   if (a === 'aim-save') return G.add && G.add.x.trim() ? 'goal_add' : '';
   return Object.prototype.hasOwnProperty.call(PART, a) ? PART[a] : '';
 }
-// How long two common jobs take, and in how many taps. Kept in memory: a job that a reload cuts in two is not counted.
+// How long a common job takes, and in how many taps. Kept in memory: a job that a reload cuts in two is not counted.
 const useJobs = {};
 const useBegin = (k) => {
   useJobs[k] = { at: Date.now(), taps: 0 };
@@ -2158,12 +1812,6 @@ function useAct(a, el) {
     if (part) usePart(part);
     if (a === 'start' && !current()) useBegin('first_set');
     else if (a === 'finish') delete useJobs.first_set;
-    else if (
-      a === 'eat' ||
-      (a === 'meal' && el.getAttribute('aria-pressed') !== 'true') ||
-      (a === 'other' && $('#other-g').value !== '')
-    )
-      useDone('meal');
     if (a === 'set' || a === 'unset') {
       const s = logged(d);
       if (s)
@@ -2231,7 +1879,6 @@ if (!DEMO) {
       useView = null;
       useOpened = true;
     }
-    if (useJobs.meal) useBegin('meal'); // the time away was not spent on this screen
   });
   document.addEventListener('click', (e) => {
     const l = e.target.closest ? e.target.closest('a[href]') : null;
@@ -2251,11 +1898,10 @@ if (!DEMO) {
 // ---- notes to Claude ----
 // A note is an entry of kind feedback, written only by this app. Claude's mark on it is an entry of its own (kind fbstatus), written only by
 // the connector, so the two never overwrite each other. The panel lives outside #app, so a redraw or a sync cannot touch what is being typed.
-const VERSION = 18; // the app that is running, saved with each note: keep it the same as CACHE in sw.js
+const VERSION = 19; // the app that is running, saved with each note: keep it the same as CACHE in sw.js
 const SAY =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path class="p" d="M8 9h8M8 12h5"/></svg>';
 const SCREENS = {
-  food: 'Food',
   today: 'Workout',
   workout: 'Workout',
   lift: 'Exercise',
@@ -2741,11 +2387,8 @@ function tick() {
   if (S.meta.loud && actx && actx.state === 'running' && !busy() && !face.on) actx.suspend().catch(() => {});
 }
 function restRun() {
-  if ((S.view === 'today' || S.view === 'food') && S.stamp && S.stamp !== mealStamp() && !typing()) {
-    if (S.stamp.slice(0, 10) !== ymd(new Date())) {
-      S.past = S.all = false;
-      S.open = null;
-    }
+  // A new day: an open app never shows yesterday's screen.
+  if (S.view === 'today' && S.stamp && S.stamp !== ymd(new Date()) && !typing()) {
     render();
     return;
   }
@@ -3001,7 +2644,7 @@ function queueSync() {
 }
 // Redraws after a sync. What was typed in a field that only saves with its own button stays.
 function redraw() {
-  const typed = ['#other-g', '#gc-id', '#gc-secret'].map((k) => [k, $(k) && $(k).value]).filter((x) => x[1]);
+  const typed = ['#gc-id', '#gc-secret'].map((k) => [k, $(k) && $(k).value]).filter((x) => x[1]);
   render();
   typed.forEach((x) => {
     if ($(x[0])) $(x[0]).value = x[1];
@@ -3153,8 +2796,6 @@ function act(el) {
   if (a === 'nav') {
     S.view = el.dataset.to === 'today' && sess ? 'workout' : el.dataset.to;
     window.scrollTo(0, 0);
-    S.open = null;
-    S.past = S.all = S.mealEdit = false;
     S.calNote = S.calError = S.alNote = '';
     if (S.view === 'checkin') {
       calLoad();
@@ -3302,48 +2943,6 @@ function act(el) {
     const p = pending();
     if (p) decide(p.version, a);
     return;
-  } else if (a === 'meal' || a === 'eat' || a === 'other' || a === 'uneat' || a === 'unbefore') {
-    // The checklist's own date, so a tap always lands on the day that was on screen.
-    const on = el.closest('[data-date]').dataset.date;
-    const k = el.dataset.m;
-    const m = usual().find((x) => x.id === k);
-    const key = m ? k : 'x-' + uid().slice(0, 12);
-    if (a === 'meal') putFood(on, k, eaten(on).slots[k] || !m ? null : { n: m.f, g: m.g });
-    else if (a === 'eat') putFood(on, key, { n: el.dataset.n, g: Number(el.dataset.g) });
-    else if (a === 'other') {
-      const g = Math.round(parseFloat($('#other-g').value));
-      if (!(g >= 0 && g <= 200)) {
-        $('#other-g').focus();
-        return;
-      }
-      putFood(on, key, { n: m ? 'Something else' : 'Extra', g: g });
-    } else if (a === 'uneat') putFood(on, el.dataset.k, null);
-    else {
-      const d = entry('day:' + on);
-      d.protein_g = 0;
-      d.log = [];
-      putEntry('day:' + on, 'day', on, d);
-    }
-    if (m) S.open = null;
-  } else if (a === 'open') S.open = S.open === el.dataset.m ? null : el.dataset.m;
-  else if (a === 'past') {
-    S.past = el.dataset.on === '1';
-    S.open = null;
-  } else if (a === 'all') S.all = true;
-  else if (a === 'meal-edit') S.mealEdit = !S.mealEdit;
-  else if (a === 'meal-add')
-    saveMeals(usual().concat({ id: 'm' + uid().slice(0, 8), n: 'Snack', f: 'Protein shake', g: 30, at: '14:00' }));
-  else if (a === 'meal-del') {
-    const m = usual().find((x) => x.id === el.dataset.m);
-    if (!m || !confirm('Take ' + m.n + ' off the usual meals?')) return;
-    saveMeals(usual().filter((x) => x.id !== m.id));
-  } else if (a === 'count') {
-    // The total can include counts logged by chat, so the phone's own part may go below zero while the total never does.
-    const d = entry('day:' + date);
-    const k = el.dataset.k;
-    const total = eaten(date)[k];
-    d[k] = (d[k] || 0) + Math.max(Number(el.dataset.d), -total);
-    putEntry('day:' + date, 'day', date, d);
   } else if (a === 'extra') {
     const d = entry('day:' + date);
     const list = (d.acts || []).slice();
@@ -3421,20 +3020,6 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t && t.dataset && t.dataset.meal) {
-    // One field of the usual plan. A value that does not fit goes back to what it was.
-    const list = usual().map((m) => Object.assign({}, m));
-    const m = list.find((x) => x.id === t.dataset.meal);
-    if (!m) return;
-    const k = t.dataset.f;
-    const v = k === 'g' ? Math.round(parseFloat(t.value)) : t.value.trim();
-    if (k === 'g' ? v >= 0 && v <= 200 : k === 'at' ? /^\d\d:\d\d$/.test(v) : v) {
-      m[k] = v;
-      saveMeals(list);
-      $('#meal-sum').textContent = mealSum(list);
-    } else t.value = m[k];
-    return;
-  }
   if (!t || !t.id) return;
   if (t.id === 'al-lead') {
     alRun('set', () => alPrefs({ lead: Number(t.value) }));
@@ -3456,10 +3041,7 @@ document.addEventListener('change', (e) => {
     putEntry('row:' + t.dataset.s, 'row', date, Object.assign(entry('row:' + t.dataset.s), { m: v <= 30000 ? v : 0 }));
     if (v > 30000) t.value = '';
   } else if (t.id === 'photo-note') putEntry('setting:photo_note', 'setting', null, { value: t.value.trim() });
-  else if (t.id === 'protein-target') {
-    putEntry('setting:protein_target', 'setting', null, { value: num(t.value) || 0 });
-    $('#meal-sum').textContent = mealSum(usual());
-  } else if (t.id === 'gym-time') {
+  else if (t.id === 'gym-time') {
     if (/^\d\d:\d\d$/.test(t.value)) putEntry('setting:gym_time', 'setting', null, { value: t.value });
   } else if (t.id === 'gym-time-weekend') {
     if (/^\d\d:\d\d$/.test(t.value)) putEntry('setting:gym_time_weekend', 'setting', null, { value: t.value });
@@ -3487,8 +3069,6 @@ document.addEventListener('visibilitychange', () => {
   }
   if (left && Date.now() - left > 30 * 60000 && !typing()) {
     S.view = home();
-    S.open = null;
-    S.past = S.all = S.mealEdit = false;
     window.scrollTo(0, 0);
     render();
   }
@@ -3543,8 +3123,6 @@ async function startDemo() {
   demo = d.front(S, {
     go(to) {
       S.view = to === 'today' && current() ? 'workout' : to;
-      S.open = null;
-      S.past = S.all = S.mealEdit = false;
       window.scrollTo(0, 0);
       render();
       wake();
@@ -3591,8 +3169,7 @@ async function startDemo() {
       S.meta.seeded = null;
       await seedDemo(d.sample);
       S.view = 'today';
-      S.open = null;
-      S.past = S.all = S.mealEdit = S.review = false;
+      S.review = false;
       demo.drawn(true);
       window.scrollTo(0, 0);
       render();

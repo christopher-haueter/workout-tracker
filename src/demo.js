@@ -85,22 +85,6 @@ const HARD = {
   'step-up': 25
 };
 const WALL = 75;
-const MEALS = [
-  { id: 'breakfast', n: 'Breakfast', f: 'Eggs on toast', g: 24, at: '08:00' },
-  { id: 'lunch', n: 'Lunch', f: 'Chicken wrap', g: 36, at: '12:45' },
-  { id: 'snack', n: 'Snack', f: 'Skyr with berries', g: 19, at: '15:45' },
-  { id: 'dinner', n: 'Dinner', f: 'Salmon and rice', g: 42, at: '19:15' }
-];
-const FOODS = [
-  { n: 'Eggs on toast', g: 24 },
-  { n: 'Chicken wrap', g: 36 },
-  { n: 'Skyr with berries', g: 19 },
-  { n: 'Salmon and rice', g: 42 },
-  { n: 'Lentil soup', g: 18 },
-  { n: 'Tuna on crackers', g: 21 },
-  { n: 'Yogurt cup', g: 14 },
-  { n: 'Oat shake', g: 27 }
-];
 const WEEKS = 11;
 const two = (n) => (n < 10 ? '0' : '') + n;
 const ymd = (d) => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
@@ -236,33 +220,13 @@ export function sample(nowMs) {
       photos: roll() < 0.7
     });
   }
-  // Two weeks of meals. Today holds the meals that would be eaten by now.
-  const mins = now.getHours() * 60 + now.getMinutes();
-  for (let back = 14; back >= 0; back--) {
-    const date = ymd(day(back));
-    MEALS.forEach((m) => {
-      if (!back && mins < Number(m.at.slice(0, 2)) * 60 + Number(m.at.slice(3)) + 45) return;
-      const other = back && roll() < 0.2 ? FOODS[Math.floor(roll() * FOODS.length)] : null;
-      put('food:' + date + ':' + m.id, 'food', date, other ? { n: other.n, g: other.g } : { n: m.f, g: m.g });
-    });
-    put(
-      'day:' + date,
-      'day',
-      date,
-      back
-        ? {
-            sweets: roll() < 0.3 ? 2 : 1,
-            produce: roll() < 0.6 ? 3 : 1,
-            acts: roll() < 0.3 && gym.indexOf(dow(day(back))) < 0 ? ['walk'] : []
-          }
-        : { sweets: 0, produce: 1, acts: [] }
-    );
+  // A walk now and then, on days without a workout.
+  for (let back = 14; back >= 1; back--) {
+    const d = day(back);
+    if (roll() < 0.3 && gym.indexOf(dow(d)) < 0) put('day:' + ymd(d), 'day', ymd(d), { acts: ['walk'] });
   }
   const set = (k, v) => put('setting:' + k, 'setting', null, v);
   set('plan_days', { days: { 3: gym } });
-  set('protein_target', { value: 130 });
-  set('meals', { list: MEALS });
-  set('foods', { list: FOODS });
   set('weight_goal', { target: 168 });
   set('daily', { list: [['stretch', 'Stretch']] });
   return out;
@@ -271,7 +235,7 @@ export function sample(nowMs) {
 // ---- usage counts ----
 // One small record for each visit: which screens, how many sets and workouts, how long, and where the visit came from.
 // The id is a random number kept for this tab only. No name, no cookie, and the server keeps no IP address.
-const VIEWS = ['today', 'workout', 'lift', 'food', 'progress', 'checkin'];
+const VIEWS = ['today', 'workout', 'lift', 'progress', 'checkin'];
 const COUNT = '/demo/count';
 const MAX_SENDS = 50;
 const kept = (store, k) => {
@@ -302,7 +266,6 @@ function newVisit() {
     sec: 0,
     sets: 0,
     done: 0,
-    meals: 0,
     plan: 0,
     sends: 0
   };
@@ -327,7 +290,6 @@ function counter(S) {
   const tally = () => ({
     sets: Object.values(S.rows.set_log).filter((x) => !x.deleted_at).length,
     done: Object.values(S.rows.session).filter((x) => x.status === 'done').length,
-    meals: Object.values(S.rows.entry).filter((x) => x.kind === 'food' && !x.deleted_at).length,
     plan: Object.values(S.rows.program).filter((x) => x.version > 1 && x.status !== 'pending').length
   });
   let last = tally();
@@ -374,7 +336,7 @@ function counter(S) {
     see(fresh, shown) {
       const t = tally();
       if (!fresh)
-        ['sets', 'done', 'meals', 'plan'].forEach((k) => {
+        ['sets', 'done', 'plan'].forEach((k) => {
           if (t[k] > last[k]) {
             v[k] += t[k] - last[k];
             dirty = true;

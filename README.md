@@ -15,7 +15,7 @@ It's the gym app I use. It plans each session, works without a signal, follows m
 
 Claude can write a plan, but fixed rules in [src/rules.js](src/rules.js) turn it into the day's weights. The phone and the server use the same file.
 
-**Made up:** the starting plan, the meals, the log and everyone in the tests. This is a copy of the code behind my app, without my own details and settings.
+**Made up:** the starting plan, the log and everyone in the tests. This is a copy of the code behind my app, without my own details and settings.
 
 **Who did what:** AI coding agents suggested much of the approach and wrote the code and the tests. I set what the app had to do: work offline, follow my calendar both ways, read my rower's screen, and talk the plan through. I chose the chat's model and its limit of $2 a month, and I decide what goes live.
 
@@ -35,6 +35,7 @@ It runs on Cloudflare: a Worker, a D1 database and three small Workers beside it
 ## What it doesn't do
 
 - It's built for one person. There are no accounts.
+- It has no food screen. Claude can still log what I eat through the connector, so the code for that is on the server and in the shared rules.
 - The server checks that a plan is well formed, not that it's good training.
 - The rules see reps, effort and days off. They can't judge form.
 - The photo reader has been tried on three real photos of one kind of rower.

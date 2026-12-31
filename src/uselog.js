@@ -6,7 +6,6 @@ const WHAT = ['screen', 'undo', 'lower', 'weight', 'swap', 'skip', 'timer', 'err
 // Every screen and part that is counted, where it is, and the app version that first counted it. So one that was never used is still listed,
 // and a new one is not taken for unused. A part with a fourth value is counted from another kind of row. Add a new part here and in app.js.
 const VIEWS = {
-  food: ['Food', 16],
   today: ['Workout, before Start', 16],
   workout: ['Workout', 16],
   lift: ['The page of one exercise', 16],
@@ -15,13 +14,7 @@ const VIEWS = {
   goals: ['Goals and focus', 16]
 };
 export const PARTS = {
-  meal_tick: ['Food: tick a usual meal', 16],
-  food_shortcut: ['Food: tap a food', 16],
-  food_grams: ['Food: type the grams', 16],
-  food_yesterday: ['Food: finish yesterday, only shown when it has gaps', 16],
-  food_counters: ['Food: sweets, fruit and vegetables', 16],
-  extra_activity: ['Food: extra activity and daily habits', 16],
-  usual_meals: ['Food: change the usual meals', 16],
+  extra_activity: ['Workout: extra activity and daily habits', 16],
   choose_workout: ['Workout: pick another workout before Start', 16],
   plan_days: ['Workout: change the days of this week', 16],
   low_mode: ['Workout: low mode on or off', 16],
@@ -63,10 +56,7 @@ export const PARTS = {
   chat_goals: ['Tell Claude: check what the chat suggested for Goals and focus, only shown when there is something', 17],
   chat_old: ['Tell Claude: earlier chats', 17]
 };
-const JOBS = {
-  first_set: 'From Start to the first logged set, warm-up included',
-  meal: 'From the Food screen to the first food logged on it'
-};
+const JOBS = { first_set: 'From Start to the first logged set, warm-up included' };
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const fits = (e) =>
   e.what === 'use'

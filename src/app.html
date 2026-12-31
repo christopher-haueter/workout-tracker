@@ -116,7 +116,7 @@ textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid #3A404A;
 .bars i:last-child{background:var(--acc)}
 .delta{width:52px;text-align:right;font-size:16px;font-weight:600;color:var(--good);flex-shrink:0}
 .rules{border:1px solid #3A404A;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45}
-#nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;background:#14171B;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;background:#14171B;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #nav[hidden]{display:none}
 #nav button{height:60px;background:none;border:0;color:var(--mut);font-size:13px;font-weight:600;padding:0}
 #nav button.on{color:var(--acc)}
@@ -194,51 +194,13 @@ textarea.aimin{min-height:64px}
 .seg{display:flex;gap:8px}
 .outline.on{border-color:var(--acc);background:#3A2F14;color:var(--acc)}
 .daily{display:flex;flex-direction:column;gap:12px}
-.daily .btns{flex-shrink:0}
-.daily .btns .outline{padding:0 10px;min-width:54px}
 .daily .chip{flex:auto;padding:0 8px}
-.fill{height:6px;background:var(--acc)}
 .field{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
 .field input{width:110px;height:44px;border-radius:10px;border:1px solid var(--edge);background:transparent;color:var(--ink);font:inherit;font-size:16px;text-align:right;padding:0 10px}
 .sub b{font-weight:600;color:var(--ink)}
 .lowon{border:1px solid var(--acc)}
-.presets{display:flex;flex-wrap:wrap;gap:6px}
-.presets .chip{flex:none;height:40px;padding:0 10px;font-size:13px}
-.meals{display:flex;flex-direction:column;gap:10px}
-.sum{font-size:15px;color:var(--mut);white-space:nowrap}
-.sum b{font-size:20px;color:var(--ink)}
-.sum b.good{color:var(--good)}
-.fill.full{background:var(--good)}
-.rows{display:flex;flex-direction:column;gap:2px;margin:0 -8px}
-.meal{display:flex;align-items:center;border-radius:12px;border:1px solid transparent}
-.tick{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:50px;padding:4px 0 4px 8px;border:0;background:none;text-align:left}
-.tick .name,.tick .sub{display:block}
-.tick .name{color:var(--mut);font-weight:500}
-.tick .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tick .g{font-size:15px;color:var(--mut);white-space:nowrap}
-.box{width:28px;height:28px;border-radius:50%;border:2px solid var(--edge);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
-.meal.on .box{background:var(--good);border-color:var(--good);color:#0E1A13}
-.meal.next{border-color:var(--acc);background:#241F14}
-.meal.next .box{border-color:var(--acc)}
-.meal.next .name,.meal.next .g,.meal.on .name,.meal.miss .name{color:var(--ink)}
-.meal.next .name{font-weight:600}
-.meal.miss .box{border-color:var(--acc);border-style:dashed}
 .mini{min-height:44px;padding:0 10px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600;flex-shrink:0}
-.meal .mini{min-width:58px}
-.swap{display:flex;flex-direction:column;gap:10px;padding:8px 8px 12px}
-.other{display:flex;align-items:center;gap:8px}
-.other input,.plan input{height:44px;min-width:0;border-radius:10px;border:1px solid var(--edge);background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
-.other input{width:86px}
-.other .sub{flex:1}
-.catch{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
-.catch .chip{border-color:var(--acc);color:var(--acc)}
-.presets .add{border-style:dashed}
-.presets .got{color:var(--ink);background:var(--line);border-color:var(--line)}
 .plan{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.plan .row{gap:8px}
-.plan input[type=text]{flex:1}
-.plan input[type=time]{width:136px}
-.plan input[type=number]{width:64px;text-align:right}
 .good{color:var(--good)}
 .bad{color:var(--acc)}
 button,.linkbtn{transition:transform .08s,filter .08s,background-color .15s}
@@ -273,7 +235,7 @@ button:active:not(:disabled),.linkbtn:active{transform:scale(.97);filter:brightn
 </head>
 <body>
 <main id="app"><div class="loading">Loading</div></main>
-<nav id="nav" hidden><button data-act="nav" data-to="food">Food</button><button data-act="nav" data-to="today">Workout</button><button data-act="nav" data-to="progress">Progress</button><button data-act="nav" data-to="checkin">Check-in</button><button class="say" data-act="say" aria-label="Tell Claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path class="p" d="M8 9h8M8 12h5"/></svg></button></nav>
+<nav id="nav" hidden><button data-act="nav" data-to="today">Workout</button><button data-act="nav" data-to="progress">Progress</button><button data-act="nav" data-to="checkin">Check-in</button><button class="say" data-act="say" aria-label="Tell Claude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path class="p" d="M8 9h8M8 12h5"/></svg></button></nav>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

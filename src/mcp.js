@@ -116,7 +116,7 @@ const TOOLS = [
     name: 'log_food',
     title: 'Log food',
     description:
-      'Logs what the user ate on a day in the app, so they do not have to tap it in. The app has a checklist of usual meals, so every item says which meal it was, or extra for anything eaten besides those meals. Logging a meal ticks it and replaces what that meal held before, so send everything eaten at that meal together; extras are added. Use it when the user tells you, or shows you, what they ate and wants it logged. Estimate the protein in grams for each item yourself. Count sweets (cookies, candy, dessert, sugary drinks) and servings of fruit or vegetables when they are part of what was eaten. A skipped meal is an item named Skipped with 0 grams. Sweets and produce are added to the counts for the day. A negative count, or an extra with negative protein_g, corrects an earlier entry. Returns the day as it now stands.',
+      'Logs what the user ate on a day in their food log. The strength app no longer shows food; the log is kept here and get_body_log returns it. The log has a list of usual meals, so every item says which meal it was, or extra for anything eaten besides those meals. Logging a meal replaces what that meal held before, so send everything eaten at that meal together; extras are added. Use it when the user tells you, or shows you, what they ate and wants it logged. Estimate the protein in grams for each item yourself. Count sweets (cookies, candy, dessert, sugary drinks) and servings of fruit or vegetables when they are part of what was eaten. A skipped meal is an item named Skipped with 0 grams. Sweets and produce are added to the counts for the day. A negative count, or an extra with negative protein_g, corrects an earlier entry. Returns the day as it now stands.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -147,7 +147,7 @@ const TOOLS = [
     name: 'set_usual_meals',
     title: 'Set usual meals',
     description:
-      'Replaces the meal checklist on the Food tab: the meals of a usual day, each with what is usually eaten, its protein in grams and its usual time. Send the whole list, 1 to 8 meals; get_body_log returns the current one. Meals that keep their name keep their ticks. Use it only when the user asks to change the plan.',
+      'Replaces the usual meals of the food log: the meals of a usual day, each with what is usually eaten, its protein in grams and its usual time. Send the whole list, 1 to 8 meals; get_body_log returns the current one. Meals that keep their name keep what was logged for them. Use it only when the user asks to change the plan.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -173,7 +173,7 @@ const TOOLS = [
     name: 'set_food_presets',
     title: 'Set food presets',
     description:
-      'Replaces the quick choices shown when the user swaps a meal or adds an extra on the Food tab: the foods the user eats most, each with its protein in grams. Send the whole list, 1 to 10 foods. Use it only when the user asks to change the buttons.',
+      'Replaces the list of quick foods in the food log: the foods the user eats most, each with its protein in grams. Send the whole list, 1 to 10 foods. Use it only when the user asks to change the list.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -274,7 +274,7 @@ const TOOLS = [
     name: 'get_app_use',
     title: 'Get app use',
     description:
-      'Returns how the app was used, to find what is awkward in it or not worth its place. screens and parts list everything that is counted, never used ones with 0, and counted_since for each: compare 0 with app_opened and that date before you call something unused, and null means it is not counted yet. on says from which screen. A part whose text says when it shows can be 0 because that never came up. jobs gives the typical time and taps from Start to the first logged set (the warm-up is in it, so it is not only the app) and from opening Food to the first food logged. actions counts undo (a logged set cleared, how: hold or tap), lower (reps tapped down after logging), weight (changed by hand, up or down), swap (how names the new lift), skip (rest skipped, with the average seconds left), timer for sets in seconds (start, start_now: the count to get ready was cut short, next, end: ran to the end, stop: ended early with the average seconds held, skip: logged without the timer, cancel) and errors with the place in the code. Nothing typed is in it, and not which goal, food or muscle was tapped. It keeps 90 days. Look for a pattern before suggesting a change, and never present it as a fault of the user.',
+      'Returns how the app was used, to find what is awkward in it or not worth its place. screens and parts list everything that is counted, never used ones with 0, and counted_since for each: compare 0 with app_opened and that date before you call something unused, and null means it is not counted yet. on says from which screen. A part whose text says when it shows can be 0 because that never came up. jobs gives the typical time and taps from Start to the first logged set (the warm-up is in it, so it is not only the app). actions counts undo (a logged set cleared, how: hold or tap), lower (reps tapped down after logging), weight (changed by hand, up or down), swap (how names the new lift), skip (rest skipped, with the average seconds left), timer for sets in seconds (start, start_now: the count to get ready was cut short, next, end: ran to the end, stop: ended early with the average seconds held, skip: logged without the timer, cancel) and errors with the place in the code. Nothing typed is in it, and not which goal or muscle was tapped. It keeps 90 days. Look for a pattern before suggesting a change, and never present it as a fault of the user.',
     inputSchema: {
       type: 'object',
       properties: { days: { type: 'integer', description: 'How many days back, 1 to 90. Default 7.' } }
@@ -651,7 +651,7 @@ export async function callTool(name, args, who, env, have) {
       saved: true,
       usual_meals: good.map((m) => ({ id: m.id, name: m.n, food: m.f, protein_g: m.g, time: m.at })),
       total_g: good.reduce((n, m) => n + m.g, 0),
-      note: 'The checklist changes on the phone at the next sync.'
+      note: 'Saved in the food log. The strength app does not show it.'
     });
   }
   if (name === 'log_food' || name === 'set_food_presets') {
@@ -677,7 +677,7 @@ export async function callTool(name, args, who, env, have) {
       return text({
         saved: true,
         presets: list.map((f) => ({ name: f.n, protein_g: f.g })),
-        note: 'The buttons change on the phone at the next sync.'
+        note: 'Saved in the food log. The strength app does not show it.'
       });
     }
     const items = clean(args.items === undefined ? [] : args.items, 12, -200);
@@ -741,7 +741,7 @@ export async function callTool(name, args, who, env, have) {
           .map((e) => e.id.split(':')[2])
           .filter((k) => before.slots[k])
           .map((k) => ({ meal: k, was: before.slots[k].n + ' ' + before.slots[k].g + ' g' })),
-        note: 'It shows on the phone at the next sync.'
+        note: 'Saved in the food log. The strength app does not show it.'
       })
     );
   }

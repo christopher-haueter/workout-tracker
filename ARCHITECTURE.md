@@ -8,7 +8,7 @@ Plain JavaScript, no framework and no packages. The files in `src/` are what the
 |---|---|
 | `src/worker.js` | The main Worker: serves the app, the demo, `/api` and the connector |
 | `src/app.js`, `app.html`, `sw.js` | The app on the phone. It keeps its data in IndexedDB and opens without a signal |
-| `src/rules.js` | Weights, weeks and planned days. Shared by the phone and the server |
+| `src/rules.js` | Weights, weeks and planned days. Shared by the phone and the server. The food rules in it are only for the connector |
 | `src/map.js`, `shot.js`, `talk.js` | The strength map, the rower photo and the chat. Each loads by itself, so a fault in one can't stop a workout |
 | `src/mcp.js`, `oauth.js` | The Claude connector and its sign-in |
 | `src/chat.js` | The chat inside the app: what Claude is told, its tools and the spending limit |
@@ -24,7 +24,7 @@ The three small Workers have no public address. Only the main one can call them.
 
 ## How data moves
 
-- **Sync:** each set, meal or setting is a row with its own time. The phone sends what changed and asks for what is newer than its last number. The newest change to a row wins.
+- **Sync:** each set, goal or setting is a row with its own time. The phone sends what changed and asks for what is newer than its last number. The newest change to a row wins.
 - **Plans:** a plan is data: exercises, rep ranges, rests and steps. A plan from Claude is stored as pending. Only the app's Approve button makes it active, and neither the connector nor the chat can reach that route.
 - **Calendar:** Google calls `/gcal/hook` when something changed. The call carries no detail, so it only starts a sync. A check every 15 minutes covers calls that never came.
 - **Chat:** before a message goes out, the most it can cost is held back from the month's limit. The real cost replaces it afterwards. The key's own Worker counts again by itself.

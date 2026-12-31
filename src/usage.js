@@ -28,7 +28,9 @@ export async function handleCount(request, env, origin) {
       'SHA-256',
       new TextEncoder().encode(Math.floor(Date.now() / 60000) + '|' + (request.headers.get('CF-Connecting-IP') || ''))
     );
-    await store(env).count(Array.from(new Uint8Array(mark).slice(0, 8)).join('.'), text);
+    // gym-demo-usage drops a visit that lacks one of its numbers. These two counted the Food screen the demo no longer has.
+    const v = JSON.stringify(Object.assign({ meals: 0, food: 0 }, JSON.parse(text)));
+    await store(env).count(Array.from(new Uint8Array(mark).slice(0, 8)).join('.'), v);
   } catch (e) {
     /* counting is optional */
   }
@@ -39,7 +41,6 @@ const SCREENS = [
   ['today', 'Workout plan'],
   ['workout', 'In a workout'],
   ['lift', 'Exercise page'],
-  ['food', 'Food'],
   ['progress', 'Progress'],
   ['checkin', 'Check-in']
 ];
@@ -47,7 +48,6 @@ function visit(v, when) {
   const did = [];
   if (v.done) did.push('finished ' + (v.done === 1 ? 'a workout' : v.done + ' workouts'));
   if (v.sets) did.push(plural(v.sets, 'set'));
-  if (v.meals) did.push(plural(v.meals, 'meal'));
   if (v.plan) did.push('decided on Claude’s suggestion');
   const seen = SCREENS.filter((s) => v[s[0]] > 0).map((s) => s[1]);
   const time = v.sec < 60 ? v.sec + ' s' : Math.round(v.sec / 60) + ' min';
