@@ -1,7 +1,7 @@
 // Strength tracker Worker: serves the app shell, the /api endpoints and the Claude connector.
 import oauth, { json, fromB64u, now } from './oauth.js';
 import { handleMcp } from './mcp.js';
-import { TABLES, BUMP, SEQ, ensureSeed, nowIso } from './store.js';
+import { TABLES, BUMP, SEQ, ensureSeed, nowIso, ours } from './store.js';
 import { handleCalendarApi, handleHook, calendarSync } from './gcal.js';
 import { handleCount, usagePage } from './usage.js';
 import { handleAlerts, planAlerts } from './alerts.js';
@@ -147,6 +147,7 @@ async function sync(env, body) {
     if (rows.length === PAGE) cap = Math.min(cap, rows[PAGE - 1].server_seq - 1);
     for (const r of rows) {
       if (r.server_seq > max) max = r.server_seq;
+      if (t === 'entry' && !ours(r)) continue;
       const row = {};
       for (const c of TABLES[t].cols) row[c] = r[c];
       changes.push({ table: t, row: row });

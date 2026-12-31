@@ -184,7 +184,6 @@ export async function start(when, src = SRC, google = null) {
     headers: H,
     body: JSON.stringify({ decision: 'approve' })
   });
-  await c.put('setting:protein_target', 'setting', null, { value: 120 }, '2026-01-06T00:00:00.000Z');
   await c.put(
     'week:2026-12-28',
     'week',

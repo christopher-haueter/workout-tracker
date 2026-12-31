@@ -13,12 +13,7 @@ import {
   mondayOf,
   WEIGHT_GOAL,
   weightPace,
-  FOODS,
-  EATING,
-  eatingDay,
   weekPlan,
-  mealList,
-  foodDay,
   aims,
   AIM_TYPES,
   AIM_STATES,
@@ -29,27 +24,6 @@ import { ensureSeed, loadData, activeProgram, pendingProgram, BUMP, SEQ, nowIso 
 import { calendarStatus } from './gcal.js';
 import { readUse, setTimes, timerStarts, undoneSets } from './uselog.js';
 const Q = String.fromCharCode(34);
-// The usual meals and one day's food as the connector returns them.
-function mealsOf(entries) {
-  return mealList(parse((entries.find((e) => e.id === 'setting:meals' && !e.deleted_at) || {}).data).list);
-}
-function dayOut(entries, meals, date, target) {
-  const d = foodDay(entries, date, meals);
-  const ok = eatingDay(d, target);
-  return {
-    date: date,
-    protein_g: d.protein_g,
-    meals: d.any
-      ? meals.map((m) => ({ meal: m.id, eaten: d.slots[m.id] ? { name: d.slots[m.id].n, protein_g: d.slots[m.id].g } : null }))
-      : null,
-    extras: d.extras.map((x) => ({ name: x.n, protein_g: x.g })),
-    foods: d.log.map((x) => x.n + ' ' + x.g + ' g'),
-    sweets: d.sweets,
-    produce: d.produce,
-    on_track: { protein: ok.protein, sweets: ok.sweets, produce: ok.produce },
-    extra_activity: d.acts
-  };
-}
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const UNITS = ['reps', 's', 'm', 'min'];
 const RO = { readOnlyHint: true };
@@ -105,90 +79,12 @@ const TOOLS = [
     name: 'get_body_log',
     title: 'Get body log',
     description:
-      'Returns the weekly check-ins (waist in inches, body weight in pounds, whether photos were taken), the daily log (protein in grams, each usual meal with what was eaten or null when it is not ticked, the extras, sweets eaten, servings of fruit and vegetables, whether each of those three was on track, extra activity such as rowing or walking, and small daily habits), the saved targets, the usual meals, the quick-swap food list, and weight_pace: the body-weight goal (slow loss to a goal weight) and the current pace from the check-ins. In weight_pace, rate_lb_per_week is pounds lost a week (negative when gaining) and state is none, one, on_pace, fast (losing faster than the limit, which costs muscle), flat, gaining or at_goal; early means the read comes from weigh-ins under two weeks apart.',
+      'Returns the weekly check-ins (waist in inches, body weight in pounds, whether photos were taken), the days with extra activity (such as rowing or walking, and small daily habits), the saved settings, and weight_pace: the body-weight goal (slow loss to a goal weight) and the current pace from the check-ins. In weight_pace, rate_lb_per_week is pounds lost a week (negative when gaining) and state is none, one, on_pace, fast (losing faster than the limit, which costs muscle), flat, gaining or at_goal; early means the read comes from weigh-ins under two weeks apart.',
     inputSchema: {
       type: 'object',
       properties: { since: { type: 'string', description: 'Only entries on or after this date, as YYYY-MM-DD' } }
     },
     annotations: RO
-  },
-  {
-    name: 'log_food',
-    title: 'Log food',
-    description:
-      'Logs what the user ate on a day in their food log. The strength app no longer shows food; the log is kept here and get_body_log returns it. The log has a list of usual meals, so every item says which meal it was, or extra for anything eaten besides those meals. Logging a meal replaces what that meal held before, so send everything eaten at that meal together; extras are added. Use it when the user tells you, or shows you, what they ate and wants it logged. Estimate the protein in grams for each item yourself. Count sweets (cookies, candy, dessert, sugary drinks) and servings of fruit or vegetables when they are part of what was eaten. A skipped meal is an item named Skipped with 0 grams. Sweets and produce are added to the counts for the day. A negative count, or an extra with negative protein_g, corrects an earlier entry. Returns the day as it now stands.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        items: {
-          type: 'array',
-          description: 'Foods eaten, each with a short name, its protein in grams and the meal',
-          items: {
-            type: 'object',
-            properties: {
-              name: { type: 'string' },
-              protein_g: { type: 'number' },
-              meal: {
-                type: 'string',
-                description: 'The meal it was eaten at: an id or name from usual_meals in get_body_log, or extra'
-              }
-            },
-            required: ['name', 'protein_g', 'meal']
-          }
-        },
-        sweets: { type: 'integer', description: 'How many sweets to add to the count' },
-        produce: { type: 'integer', description: 'How many servings of fruit or vegetables to add' },
-        date: { type: 'string', description: 'The day, as YYYY-MM-DD. Leave out for today.' }
-      }
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false }
-  },
-  {
-    name: 'set_usual_meals',
-    title: 'Set usual meals',
-    description:
-      'Replaces the usual meals of the food log: the meals of a usual day, each with what is usually eaten, its protein in grams and its usual time. Send the whole list, 1 to 8 meals; get_body_log returns the current one. Meals that keep their name keep what was logged for them. Use it only when the user asks to change the plan.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        meals: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              name: { type: 'string', description: 'The meal, such as Lunch' },
-              food: { type: 'string', description: 'What is usually eaten' },
-              protein_g: { type: 'number' },
-              time: { type: 'string', description: 'Usual time, 24-hour HH:MM' }
-            },
-            required: ['name', 'food', 'protein_g', 'time']
-          }
-        }
-      },
-      required: ['meals']
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
-  },
-  {
-    name: 'set_food_presets',
-    title: 'Set food presets',
-    description:
-      'Replaces the list of quick foods in the food log: the foods the user eats most, each with its protein in grams. Send the whole list, 1 to 10 foods. Use it only when the user asks to change the list.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        presets: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: { name: { type: 'string' }, protein_g: { type: 'number' } },
-            required: ['name', 'protein_g']
-          }
-        }
-      },
-      required: ['presets']
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
   },
   {
     name: 'set_low_mode',
@@ -581,25 +477,9 @@ export async function callTool(name, args, who, env, have) {
         const d = parse(e.data);
         return { date: e.date, waist_in: num(d.waist_in), weight_lb: num(d.weight_lb), photos_taken: !!d.photos };
       }),
-      days: Array.from(
-        new Set(
-          dated('day')
-            .concat(dated('food'))
-            .map((e) => e.date)
-        )
-      )
-        .sort()
-        .map((date) => dayOut(rows, mealsOf(rows), date, Number(settings.protein_target) || 0)),
-      usual_meals: mealsOf(rows).map((m) => ({ id: m.id, name: m.n, food: m.f, protein_g: m.g, time: m.at })),
-      eating_targets: {
-        protein_share_of_target: EATING.protein_share,
-        sweets_at_most: EATING.sweets,
-        produce_at_least: EATING.produce
-      },
-      food_presets: (() => {
-        const l = parse((rows.find((e) => e.id === 'setting:foods') || {}).data).list;
-        return (Array.isArray(l) && l.length ? l : FOODS).map((f) => ({ name: f.n, protein_g: f.g }));
-      })(),
+      days: dated('day')
+        .map((e) => ({ date: e.date, extra_activity: parse(e.data).acts }))
+        .filter((d) => Array.isArray(d.extra_activity) && d.extra_activity.length),
       settings: settings,
       weight_pace: (() => {
         const all = rows.filter((e) => e.kind === 'checkin').map((e) => ({ date: e.date, weight_lb: parse(e.data).weight_lb }));
@@ -622,128 +502,6 @@ export async function callTool(name, args, who, env, have) {
         };
       })()
     });
-  }
-  if (name === 'set_usual_meals') {
-    const list = Array.isArray(args.meals) ? args.meals : [];
-    const old = mealsOf(data.entries);
-    const used = {};
-    const out = list.map((x) => {
-      const n = x && typeof x.name === 'string' ? x.name.trim().slice(0, 24) : '';
-      const same = old.find((m) => m.n.toLowerCase() === n.toLowerCase() && !used[m.id]);
-      let id = same ? same.id : 'm' + crypto.randomUUID().slice(0, 8);
-      used[id] = 1;
-      return {
-        id: id,
-        n: n,
-        f: x && typeof x.food === 'string' ? x.food.trim().slice(0, 40) : '',
-        g: x ? Math.round(Number(x.protein_g)) : NaN,
-        at: x ? String(x.time) : ''
-      };
-    });
-    const good = mealList(out);
-    if (!out.length || out.length > 8 || good.length !== out.length || !good.every((m) => out.some((o) => o.id === m.id)))
-      return fail('meals must be 1 to 8 meals, each with a name, a food, protein_g from 0 to 200 and a time as HH:MM');
-    await env.DB.batch([
-      env.DB.prepare(BUMP),
-      env.DB.prepare(PUT_ENTRY).bind('setting:meals', 'setting', null, JSON.stringify({ list: good }), nowIso())
-    ]);
-    return text({
-      saved: true,
-      usual_meals: good.map((m) => ({ id: m.id, name: m.n, food: m.f, protein_g: m.g, time: m.at })),
-      total_g: good.reduce((n, m) => n + m.g, 0),
-      note: 'Saved in the food log. The strength app does not show it.'
-    });
-  }
-  if (name === 'log_food' || name === 'set_food_presets') {
-    const clean = (list, max, lo) => {
-      if (!Array.isArray(list) || list.length > max) return null;
-      const out = [];
-      for (const x of list) {
-        const n = x && typeof x.name === 'string' ? x.name.trim().slice(0, 40) : '';
-        const g = x ? Math.round(Number(x.protein_g)) : NaN;
-        if (!n || !isFinite(g) || g < lo || g > 200) return null;
-        out.push({ n: n, g: g });
-      }
-      return out;
-    };
-    const t = nowIso();
-    if (name === 'set_food_presets') {
-      const list = clean(args.presets, 10, 0);
-      if (!list || !list.length) return fail('presets must be 1 to 10 foods, each with a name and protein_g from 0 to 200');
-      await env.DB.batch([
-        env.DB.prepare(BUMP),
-        env.DB.prepare(PUT_ENTRY).bind('setting:foods', 'setting', null, JSON.stringify({ list: list }), t)
-      ]);
-      return text({
-        saved: true,
-        presets: list.map((f) => ({ name: f.n, protein_g: f.g })),
-        note: 'Saved in the food log. The strength app does not show it.'
-      });
-    }
-    const items = clean(args.items === undefined ? [] : args.items, 12, -200);
-    if (!items) return fail('items must be up to 12 foods, each with a name and protein_g between -200 and 200');
-    const whole = (v) => (v === undefined || v === null ? 0 : Math.round(Number(v)));
-    const sweets = whole(args.sweets);
-    const produce = whole(args.produce);
-    if (!isFinite(sweets) || !isFinite(produce) || Math.abs(sweets) > 20 || Math.abs(produce) > 20)
-      return fail('sweets and produce must be whole numbers');
-    if (!items.length && !sweets && !produce) return fail('Nothing to log: give items, sweets or produce');
-    const date = args.date === undefined ? dayIn(zoneOf(data.entries))(Date.now()) : String(args.date);
-    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return fail('date must be YYYY-MM-DD');
-    // Every item is saved as its own row, so nothing ticked on the phone is overwritten.
-    const meals = mealsOf(data.entries);
-    const before = foodDay(data.entries, date, meals);
-    const put = {};
-    for (let i = 0; i < items.length; i++) {
-      const w = String((args.items[i] || {}).meal || '')
-        .trim()
-        .toLowerCase();
-      const m = meals.find((x) => x.id === w || x.n.toLowerCase() === w);
-      if (!m && w !== 'extra')
-        return fail(
-          'Every item needs meal: one of ' +
-            meals.map((x) => x.id + ' (' + x.n + ')').join(', ') +
-            ', or extra for anything eaten besides those. Nothing was logged.'
-        );
-      if (m && items[i].g < 0)
-        return fail(
-          'A meal cannot have negative protein. Send that meal again with what was eaten, or use meal extra for a correction. Nothing was logged.'
-        );
-      const key = m ? m.id : 'x-' + crypto.randomUUID().slice(0, 12);
-      if (put[key]) put[key] = { n: (put[key].n + ', ' + items[i].n).slice(0, 80), g: put[key].g + items[i].g };
-      else put[key] = items[i];
-    }
-    // The counts never go below zero.
-    const sw = Math.max(sweets, -before.sweets);
-    const pr = Math.max(produce, -before.produce);
-    if (sw || pr) put['c-' + crypto.randomUUID().slice(0, 12)] = { sw: sw, pr: pr };
-    const stmts = [];
-    const now = Object.keys(put).map((k) => ({
-      id: 'food:' + date + ':' + k,
-      kind: 'food',
-      date: date,
-      data: JSON.stringify(put[k]),
-      deleted_at: null,
-      updated_at: t
-    }));
-    for (const e of now) {
-      stmts.push(env.DB.prepare(BUMP));
-      stmts.push(env.DB.prepare(PUT_ENTRY).bind(e.id, 'food', date, e.data, t));
-    }
-    if (stmts.length) await env.DB.batch(stmts);
-    const target =
-      Number(parse((data.entries.find((e) => e.id === 'setting:protein_target' && !e.deleted_at) || {}).data).value) || 0;
-    const after = data.entries.filter((e) => !now.some((x) => x.id === e.id)).concat(now);
-    return text(
-      Object.assign(dayOut(after, meals, date, target), {
-        protein_target_g: target || null,
-        replaced: now
-          .map((e) => e.id.split(':')[2])
-          .filter((k) => before.slots[k])
-          .map((k) => ({ meal: k, was: before.slots[k].n + ' ' + before.slots[k].g + ' g' })),
-        note: 'Saved in the food log. The strength app does not show it.'
-      })
-    );
   }
   if (name === 'set_low_mode') {
     if (typeof args.on !== 'boolean') return fail('on must be true or false');
@@ -974,7 +732,7 @@ async function rpc(msg, who, env) {
     return ok({
       protocolVersion: VERSIONS.includes(asked) ? asked : '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'strength-tracker', version: '1.10.0' }
+      serverInfo: { name: 'strength-tracker', version: '1.11.0' }
     });
   }
   if (msg.method === 'ping') return ok({});

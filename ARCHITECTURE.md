@@ -8,7 +8,7 @@ Plain JavaScript, no framework and no packages. The files in `src/` are what the
 |---|---|
 | `src/worker.js` | The main Worker: serves the app, the demo, `/api` and the connector |
 | `src/app.js`, `app.html`, `sw.js` | The app on the phone. It keeps its data in IndexedDB and opens without a signal |
-| `src/rules.js` | Weights, weeks and planned days. Shared by the phone and the server. The food rules in it are only for the connector |
+| `src/rules.js` | Weights, weeks and planned days. Shared by the phone and the server |
 | `src/map.js`, `shot.js`, `talk.js` | The strength map, the rower photo and the chat. Each loads by itself, so a fault in one can't stop a workout |
 | `src/mcp.js`, `oauth.js` | The Claude connector and its sign-in |
 | `src/chat.js` | The chat inside the app: what Claude is told, its tools and the spending limit |

@@ -1,6 +1,6 @@
 // Database helpers shared by the API and the Claude connector.
 import { SEED } from './seed.js';
-// entry holds the small dated records: kind checkin (weekly), day (counts and extra activity), food (one meal or extra each), setting, feedback (a note to Claude, written by the app) and fbstatus (Claude's mark on it, written by the connector).
+// entry holds the small dated records: kind checkin (weekly), day (extra activity), setting, feedback (a note to Claude, written by the app) and fbstatus (Claude's mark on it, written by the connector).
 export const TABLES = {
   session: {
     pk: ['id'],
@@ -43,6 +43,25 @@ export const TABLES = {
 // Every write bumps the counter and stamps its rows inside one batch, so a reader never sees a gap.
 export const BUMP = "UPDATE server_state SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) WHERE key = 'seq'";
 export const SEQ = "(SELECT CAST(value AS INTEGER) FROM server_state WHERE key = 'seq')";
+// The rows of entry that belong to this app. The table can hold kinds and settings of another app on the same database: a phone may still
+// send such a row and it is saved, but this app doesn't read or hand them out, and never deletes them. A new kind or setting goes in here first.
+const KINDS = ['checkin', 'day', 'week', 'setting', 'aim', 'aimlog', 'feedback', 'fbstatus', 'row'];
+const SETTINGS = [
+  'photo_note',
+  'weight_goal',
+  'low_mode',
+  'week_target',
+  'gym_time',
+  'gym_time_weekend',
+  'plan_days',
+  'demos',
+  'daily',
+  'holds',
+  'muscles'
+];
+export function ours(e) {
+  return KINDS.includes(e.kind) && (e.kind !== 'setting' || SETTINGS.includes(String(e.id).slice(8)));
+}
 export function nowIso() {
   return new Date().toISOString();
 }
@@ -82,7 +101,7 @@ export async function loadData(env) {
     results: all[2].results,
     lifts: all[3].results,
     programs: all[4].results,
-    entries: all[5].results
+    entries: all[5].results.filter(ours)
   };
 }
 export function activeProgram(programs) {

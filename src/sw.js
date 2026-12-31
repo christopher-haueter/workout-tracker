@@ -2,7 +2,7 @@
 // The guest demo under /demo is not in this list, so it always comes from the network and never mixes with the app's shell.
 // Keeps the app shell available offline. It never touches /api, /mcp or the sign-in endpoints, and it leaves
 // other apps on this address and their caches alone.
-const CACHE = 'shell-v19';
+const CACHE = 'shell-v20';
 const FILES = ['/', '/app.js', '/rules.js', '/map.js', '/shot.js', '/talk.js', '/manifest.webmanifest', '/icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(

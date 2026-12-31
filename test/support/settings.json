@@ -1,45 +1,4 @@
 {
-  "setting:meals": {
-    "list": [
-      {
-        "id": "breakfast",
-        "n": "Breakfast",
-        "f": "Porridge",
-        "g": 15,
-        "at": "08:00"
-      },
-      {
-        "id": "lunch",
-        "n": "Lunch",
-        "f": "Lentil soup",
-        "g": 25,
-        "at": "12:30"
-      },
-      {
-        "id": "dinner",
-        "n": "Dinner",
-        "f": "Fish and rice",
-        "g": 35,
-        "at": "18:30"
-      }
-    ]
-  },
-  "setting:foods": {
-    "list": [
-      {
-        "n": "Lentil soup",
-        "g": 25
-      },
-      {
-        "n": "Cottage cheese",
-        "g": 14
-      },
-      {
-        "n": "2 eggs",
-        "g": 12
-      }
-    ]
-  },
   "setting:gym_time": {
     "value": "17:30"
   },
@@ -58,8 +17,8 @@
   "setting:daily": {
     "list": [
       [
-        "stretch",
-        "Stretch"
+        "balance",
+        "Stand on one leg"
       ]
     ]
   },

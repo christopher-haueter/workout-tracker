@@ -35,7 +35,6 @@ It runs on Cloudflare: a Worker, a D1 database and three small Workers beside it
 ## What it doesn't do
 
 - It's built for one person. There are no accounts.
-- It has no food screen. Claude can still log what I eat through the connector, so the code for that is on the server and in the shared rules.
 - The server checks that a plan is well formed, not that it's good training.
 - The rules see reps, effort and days off. They can't judge form.
 - The photo reader has been tried on three real photos of one kind of rower.

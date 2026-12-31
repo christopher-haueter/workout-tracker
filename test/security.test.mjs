@@ -155,7 +155,7 @@ for (const path of [
 ]) {
   const res = await go(path);
   assert.equal(res.status, 200, path);
-  assert(!/t@example\.com|gcal_|Porridge/.test(await res.text()), path);
+  assert(!/t@example\.com|gcal_|Stand on one leg/.test(await res.text()), path);
 }
 const rules = (await go('/demo')).headers.get('content-security-policy');
 assert.match(rules, /default-src 'none'/);

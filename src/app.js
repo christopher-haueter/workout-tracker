@@ -772,14 +772,13 @@ function paceCard() {
       to;
   else if (p.state === 'at_goal') {
     head = 'At your goal weight';
-    text = p.latest.weight_lb + ' lb. Stop losing here: eat a little more and keep lifting.';
+    text = p.latest.weight_lb + ' lb. Stop losing here and keep lifting.';
     cls = ' up';
   } else if (p.state === 'fast') {
     head = 'Losing ' + lb(p.rate) + ': too fast';
     text =
-      (p.early ? 'One week can be water, so check again next Monday. If it holds, ' : 'Over ' + p.weeks + ' weeks. ') +
-      (p.early ? 'add' : 'Add') +
-      ' a protein snack or a bigger meal each day. Faster than ' +
+      (p.early ? 'One week can be water, so check again next Monday. ' : 'Over ' + p.weeks + ' weeks. ') +
+      'Faster than ' +
       g.max +
       ' lb a week costs muscle.';
     cls = ' down';
@@ -787,19 +786,22 @@ function paceCard() {
     head = 'Losing ' + lb(p.rate) + ': on pace';
     text =
       (p.early ? 'An early read from one week. ' : 'Over ' + p.weeks + ' weeks. ') +
-      'Keep eating the way you are. ' +
+      'Keep going. ' +
       (g.target ? Math.round((p.latest.weight_lb - g.target) * 10) / 10 + ' lb to go.' : '');
     cls = ' up';
   } else if (p.state === 'flat') {
     head = 'Holding steady';
     text =
       (p.early ? 'An early read from one week. ' : 'Over ' + p.weeks + ' weeks. ') +
-      'To get moving, swap one more snack a day for a protein one.';
+      'The aim is about ' +
+      g.pace +
+      ' lb a week' +
+      to;
   } else if (p.state === 'gaining') {
     head = 'Up ' + lb(p.rate);
     text =
       (p.early ? 'One week can be water, so check again next Monday. ' : 'Over ' + p.weeks + ' weeks. ') +
-      'Some of this is muscle. If your waist is also up, swap one snack a day for a protein one.';
+      'Some of this can be muscle, so look at your waist too.';
     cls = ' down';
   }
   if (p.stale && p.latest) text += ' Last weigh-in was ' + dayLabel(fromYmd(p.latest.date)) + '.';
@@ -1898,7 +1900,7 @@ if (!DEMO) {
 // ---- notes to Claude ----
 // A note is an entry of kind feedback, written only by this app. Claude's mark on it is an entry of its own (kind fbstatus), written only by
 // the connector, so the two never overwrite each other. The panel lives outside #app, so a redraw or a sync cannot touch what is being typed.
-const VERSION = 19; // the app that is running, saved with each note: keep it the same as CACHE in sw.js
+const VERSION = 20; // the app that is running, saved with each note: keep it the same as CACHE in sw.js
 const SAY =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path class="p" d="M8 9h8M8 12h5"/></svg>';
 const SCREENS = {

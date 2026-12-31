@@ -6,7 +6,7 @@
 // CREATE TABLE chat_use (id TEXT PRIMARY KEY, at INTEGER NOT NULL, month TEXT NOT NULL, model TEXT NOT NULL, held INTEGER NOT NULL, cost INTEGER, calls INTEGER, fresh INTEGER, written INTEGER, cached INTEGER, out INTEGER)
 import { json } from './oauth.js';
 import { callTool } from './mcp.js';
-import { activeProgram, pendingProgram, BUMP, SEQ, nowIso } from './store.js';
+import { activeProgram, pendingProgram, BUMP, SEQ, nowIso, ours } from './store.js';
 import { bodyOf, daysOf, nextDay, planFor, history, aims, painLevel, WEIGHT_GOAL, weightPace, LOW } from './rules.js';
 import { zoneOf, localDay } from './gcal.js';
 
@@ -615,7 +615,7 @@ async function load(env) {
       ['session', 'set_log', 'lift_result', 'lift', 'program', 'entry'].map((t) => env.DB.prepare('SELECT * FROM ' + t))
     )
   ).map((x) => x.results);
-  return { sessions: r[0], sets: r[1], results: r[2], lifts: r[3], programs: r[4], entries: r[5] };
+  return { sessions: r[0], sets: r[1], results: r[2], lifts: r[3], programs: r[4], entries: r[5].filter(ours) };
 }
 const used = (chat, name) =>
   chat.msgs.some((m) => m.role === 'assistant' && m.content.some((b) => b.type === 'tool_use' && b.name === name));
@@ -895,7 +895,6 @@ const DOING = {
   pass_on: 'Saving a note'
 };
 const SCREENS = {
-  food: 'Food',
   today: 'the next workout',
   workout: 'a running workout',
   lift: 'the page of one exercise',
