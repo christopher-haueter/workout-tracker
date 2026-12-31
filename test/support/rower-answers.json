@@ -1,0 +1,53 @@
+{
+  "picture": "668ba264ca3583abeea65b0c9679eabb311cb94a230a1a88aaee08043b3192f0",
+  "chat": [
+    {
+      "answer": {
+        "metres": "2910m",
+        "time": "12:02",
+        "watts": "125w",
+        "spm": "26spm",
+        "strokes": "313",
+        "calories": "189 cal"
+      }
+    },
+    {
+      "answer": {
+        "metres": "2910m",
+        "time": "12:02",
+        "watts": "106w",
+        "spm": "26spm",
+        "strokes": "313",
+        "calories": "189 cal"
+      }
+    }
+  ],
+  "typed": {
+    "answers": {
+      "metres": {
+        "value": 2910,
+        "confidence": 1
+      },
+      "secs": {
+        "value": 722,
+        "confidence": 0.98
+      },
+      "watts": {
+        "value": 106,
+        "confidence": 0.52
+      },
+      "spm": {
+        "value": 26,
+        "confidence": 1
+      },
+      "strokes": {
+        "value": 313,
+        "confidence": 1
+      },
+      "calories": {
+        "value": 189,
+        "confidence": 1
+      }
+    }
+  }
+}
